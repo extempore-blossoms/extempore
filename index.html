@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141313">
+<title>Extempore · Team Onyx</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header>
+  <p class="brand">BLOSSOMS SOS 2026–27 <span>◆</span> TEAM ONYX</p>
+  <h1>EXTEMPORE</h1>
+  <blockquote>“The larper who larps all the time, has nothing to do except larp”</blockquote>
+  <button id="settings" class="settings" type="button" aria-label="Settings" title="Settings">⚙</button>
+</header>
+<p id="notice" role="status" hidden></p>
+<main>
+  <aside class="poster" aria-label="Official event poster" id="poster"></aside>
+  <section id="stage" class="stage" aria-label="Competition stage" tabindex="-1"></section>
+  <aside class="group">
+    <div id="qr"></div>
+    <h2>Join the Extempore WhatsApp group</h2>
+    <p>Attendance claims verification · Winner announcements · Event updates</p>
+  </aside>
+</main>
+<dialog id="panel" aria-labelledby="panel-title"></dialog>
+<dialog id="confirm" aria-labelledby="reset-title"></dialog>
+<noscript>Enable JavaScript to run the competition.</noscript>
+</body>
+</html>
