@@ -1,5 +1,5 @@
 import {branding, categories, demo, questions} from './bank.mjs';
-import {clock, draw, eligible, initial, readState, validateBank} from './engine.mjs';
+import {draw, eligible, initial, readState, validateBank} from './engine.mjs';
 
 const byId = id => document.getElementById(id);
 const stage = byId('stage');
@@ -13,8 +13,7 @@ let state;
 let bankValid = false;
 let busy = false;
 let audio;
-let timeMarkup = '';
-let notifiedRound;
+let revealTimeout;
 
 function notice(message = '') {
   const element = byId('notice');
@@ -133,7 +132,7 @@ function startDraw() {
 }
 
 function render() {
-  timeMarkup = '';
+  clearTimeout(revealTimeout);
   stage.replaceChildren();
   if (!state) {
     stage.append(node('h2', 'Competition unavailable'));
@@ -173,76 +172,23 @@ function render() {
   stage.append(actions(button('Back', () => update(current => ({...current, mode: null, category: null}))), pull));
 }
 
-function format(seconds) {
-  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
-}
-
 function renderRound() {
   const round = state.round;
-  const timing = clock(round, Date.now());
-  if (timing.phase === 'reveal') {
+  const delay = round.revealAt - Date.now();
+  if (delay > 0) {
     const reel = node('div', '?', 'reel');
     reel.setAttribute('aria-hidden', 'true');
     stage.append(reel, node('h2', 'Drawing your question…'));
-    stage.dataset.phase = 'reveal';
+    revealTimeout = setTimeout(render, delay);
     return;
   }
   const question = questions.find(item => item.id === round.id);
   const prompt = node('p', question.text, 'question');
   prompt.style.setProperty('--question-size', Math.max(2.2, 5.7 - question.text.length / 115) + 'vw');
-  stage.dataset.phase = timing.phase;
-  stage.append(node('h2', 'Your question', 'kicker'), prompt);
-  const controls = [];
-  if (round.timed) {
-    const timer = node('p', '', 'clock');
-    timer.id = 'timer';
-    timer.setAttribute('role', 'timer');
-    const status = node('p', '', 'time-status');
-    status.id = 'timing-status';
-    status.setAttribute('aria-live', 'polite');
-    stage.append(timer, status);
-    if (timing.phase === 'prep') {
-      controls.push(button('Start speaking', () => update(current => {
-        const now = Date.now();
-        if (clock(current.round, now).phase !== 'prep') return current;
-        return {...current, round: {...current.round, speakingAt: now}};
-      }), 'primary'));
-    }
-    if (timing.phase === 'speaking') {
-      controls.push(button('End speech', () => update(current => ({
-        ...current, round: {...current.round, endedAt: Date.now()}
-      })), 'primary'));
-    }
-    renderTime(timing);
-  }
-  if (timing.phase === 'ended' || timing.phase === 'untimed') {
-    controls.push(button('Next participant', () => update(current => ({
+  stage.append(node('h2', 'Your question', 'kicker'), prompt,
+    actions(button('Next participant', () => update(current => ({
       ...current, round: null, mode: null, category: null
-    })), 'primary'));
-  }
-  stage.append(actions(...controls));
-}
-
-function renderTime(timing) {
-  const caption = {
-    prep: 'Preparation', speaking: 'Speaking', ended: 'Speech ended'
-  }[timing.phase];
-  if (!caption) return;
-  const status = [caption, timing.limit ? 'Time limit reached' :
-    timing.minimum ? 'Minimum speaking time reached' : '', timing.overtime ? 'Overtime +' + format(timing.overtime) : '']
-    .filter(Boolean).join(' · ');
-  const value = format(timing.seconds);
-  if (timeMarkup !== value + status) {
-    byId('timer').textContent = value;
-    const statusElement = byId('timing-status');
-    if (statusElement.textContent !== status) statusElement.textContent = status;
-    statusElement.classList.toggle('limit', Boolean(timing.limit));
-    timeMarkup = value + status;
-  }
-  if (timing.limit && timing.phase === 'speaking' && notifiedRound !== state.round.id) {
-    notifiedRound = state.round.id;
-    if (state.prefs.sound) tone([660, 440, 330]);
-  }
+    })), 'primary')));
 }
 
 function showSettings() {
@@ -259,7 +205,7 @@ function showSettings() {
   });
   panel.replaceChildren(title, fullscreen);
   if (state) {
-    for (const [key, label] of Object.entries({sound: 'Sound effects', animation: 'Reveal animations', timer: 'Timer for future draws'})) {
+    for (const [key, label] of Object.entries({sound: 'Sound effects', animation: 'Reveal animations'})) {
       const wrapper = node('label', label);
       const input = node('input');
       input.type = 'checkbox';
@@ -295,7 +241,6 @@ function showReset() {
   const cancel = button('Cancel', () => confirm.close());
   const proceed = button('Confirm Reset', async () => {
     if (await update(current => initial(current.prefs), {reset: true})) {
-      notifiedRound = undefined;
       confirm.close();
       panel.close();
       stage.focus();
@@ -325,13 +270,6 @@ try {
   notice(bankValid ? 'Saved competition data is unavailable. Check browser storage or use Settings to reset explicitly.' : error.message);
 }
 render();
-
-setInterval(() => {
-  if (!state?.round) return;
-  const timing = clock(state.round, Date.now());
-  if (stage.dataset.phase !== timing.phase) render();
-  else renderTime(timing);
-}, 125);
 
 window.addEventListener('storage', event => {
   if (event.key !== key && event.key !== null) return;
