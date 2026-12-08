@@ -48,3 +48,40 @@ dialog .actions{justify-content:flex-end}
 .danger{color:#ffc9c1}
 @media(max-width:720px){main{grid-template-columns:1fr 1fr;align-items:start}.stage{grid-column:1/-1;grid-row:1;min-height:23rem}.question{font-size:clamp(1.4rem,5.7vw,3rem)}.poster img{max-height:55svh}.categories{gap:.4rem}.categories button{padding:.45rem}.group{padding-top:.15rem}}
 @media(prefers-reduced-motion:reduce){.reel{animation:none}}
+
+/* Keep the prompt centered as the timer and controls change. */
+.stage:has(.question) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(8rem, 1fr) auto minmax(8rem, 1fr);
+  justify-items: center;
+  row-gap: .75rem;
+  padding-block: .75rem;
+}
+.stage:has(.question) .kicker {
+  grid-row: 1;
+  align-self: end;
+  font-size: clamp(.75rem, 1.15vw, 1rem);
+}
+.stage:has(.question) .question {
+  grid-row: 2;
+  max-inline-size: 32ch;
+  font-size: clamp(1.45rem, min(3.25vw, 5.4svh), 3.25rem);
+  text-wrap: balance;
+}
+.stage:has(.question) > * { grid-column: 1; }
+.stage:has(.question) :is(.clock, .time-status, .actions) { grid-row: 3; }
+.stage:has(.question) .clock {
+  align-self: start;
+  font-size: clamp(1.75rem, 5svh, 3.25rem);
+}
+.stage:has(.question) .time-status {
+  align-self: start;
+  margin-block-start: calc(clamp(1.75rem, 5svh, 3.25rem) + .25rem);
+  font-size: clamp(.75rem, 1.2vw, 1rem);
+}
+.stage:has(.question) .actions { align-self: end; }
+@media (min-width: 721px) {
+  body:has(.stage .question) h1 { font-size: clamp(2rem, min(4vw, 6svh), 4rem); }
+  main:has(.question) { grid-template-columns: minmax(0, 1fr) minmax(0, 3.7fr) minmax(0, 1fr); }
+}
