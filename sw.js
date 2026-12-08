@@ -1,6 +1,6 @@
 import {branding} from './bank.mjs';
 const cacheName = 'extempore-v1-' + self.registration.scope;
-const files = ['./', './index.html', './style.css', './app.mjs', './engine.mjs', './bank.mjs'];
+const files = ['./', './index.html', './style.css?layout=projector', './app.mjs', './engine.mjs', './bank.mjs'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
